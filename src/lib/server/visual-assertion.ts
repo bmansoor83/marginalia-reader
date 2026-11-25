@@ -1,0 +1,20 @@
+import {z} from 'zod';
+export const visualAssertionSchema=z.object({
+ category:z.enum(['appearance','clothing','place','room','thing','world','setting']),
+ slot:z.string().trim().min(1).max(80),value:z.string().trim().min(1).max(600),parent:z.string().nullable(),
+ continuity:z.enum(['persistent','scene']),
+ context:z.object({time:z.enum(['current','earlier','habitual','future','timeless','unknown']),aboutTime:z.enum(['current','earlier','habitual','future','timeless','unknown']).nullable(),mode:z.enum(['narrated','recollection','reported','plan','hypothetical','dream','unknown'])}).strict(),
+}).strict();
+export const visualExtractionInstructions=`Also extract explicit visible appearance, clothing, architecture, materials, layout and important object descriptions as individual claims with visual metadata. Set visual=null for other claims. Use attribution narrator for direct narratorial assertions. category: appearance for stable physical traits, clothing for current garments, place for exterior/place details, room for an interior's details, thing for objects, world only for explicitly shared setting/technology facts, setting for an explicit location transition. Use the actual described entity as subject and its kind. slot names the property, e.g. hair, outfit, walls, lighting, technology; a new value for the same entity and slot replaces the preceding state. For clothing use slot outfit; describe the complete outfit explicitly known in the current passage, without inventing retained garments. value is a concise complete visual description supported by the claim's cited text; for setting keep the person as the actor when present, name the actual location as object with objectKind place, use slot exactly enter or exit, and value as the location’s known name. For a direct setting statement without an actor, the place can be the subject. For room or setting parent, give its explicitly established containing place by its known name, otherwise null. parent is null otherwise. When narration explicitly establishes the story setting’s date or era, record it as its own world claim in slot era, separately from technology or architecture. Preserve an invented calendar as stated; never translate its year into an Earth period. For world details, record explicitly established materials, craft practices, lighting, transport and techniques at their actual scope. A single item does not establish what an entire society uses. A date on an artifact, a memory, or a prediction does not establish the current setting. For clothing, retain explicitly described cut, construction and fastenings alongside material and color; do not infer them from a garment name. continuity is persistent for stable features and explicitly continuing states, scene for temporary lighting, clothing without explicit continuity, and other transient details. Preserve the actual narrative time and mode in context. Do not infer a room's parent or current location from mere mentions. Do not turn occupations, feelings, metaphor, family history or genre guesses into visual descriptions. Never give a quoted, uncertain, recollected, hypothetical or future description current/narrated metadata. Reports remain reports. Extract identities and useful descriptions even when no relationship changes.`;
+
+/** Ownership follows ontology participants, not the grammatical shape of a description. */
+export function visualSubject(claim:import('../contracts').Claim):string {
+ const visual=claim.visual;if(!visual)return claim.subject;
+ if(visual.category==='setting')return claim.objectKind==='place'?claim.object:claim.subjectKind==='place'?claim.subject:visual.value;
+ if(visual.category==='thing'&&claim.subjectKind!=='object'&&claim.objectKind==='object')return claim.object;
+ return claim.subject;
+}
+export function visualLocationRole(claim:import('../contracts').Claim){
+ if(claim.visual?.category!=='setting'||claim.visual.context.mode!=='narrated'||!['current','timeless'].includes(claim.visual.context.time))return undefined;
+ return /^(?:exit|leave)$/i.test(claim.visual.slot)||claim.visual.value==='exit'?'scene-exit' as const:'scene-location' as const;
+}

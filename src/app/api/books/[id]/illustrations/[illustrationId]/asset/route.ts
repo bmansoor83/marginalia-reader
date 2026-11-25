@@ -1,0 +1,3 @@
+import { getIllustrationAsset } from '@/lib/server/illustrations';
+export const runtime='nodejs';
+export async function GET(request:Request,{params}:{params:Promise<{id:string;illustrationId:string}>}) { const {id,illustrationId}=await params; const raw=new URL(request.url).searchParams.get('cutoff'); const asset=raw!==null && /^\d+$/.test(raw) ? getIllustrationAsset(id,illustrationId,Number(raw)) : null; const headers={'cache-control':'private, no-store','x-content-type-options':'nosniff'}; return asset ? new Response(new Uint8Array(asset),{headers:{...headers,'content-type':'image/png'}}) : new Response(null,{status:404,headers}); }

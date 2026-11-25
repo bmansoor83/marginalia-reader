@@ -1,0 +1,47 @@
+{
+  "name": "margin-reader",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --import tsx scripts/start-reader.mts dev",
+    "build": "next build --webpack && node scripts/exclude-private-build-files.mjs",
+    "start": "node --import tsx scripts/start-reader.mts start",
+    "owner": "node --import tsx scripts/local-owner.mts",
+    "test": "node --import ./tests/isolated-library.mjs --import tsx --test --test-timeout=60000 tests/*.test.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "demo:install": "node --import tsx scripts/install-hierarchy-sample.mjs",
+    "shelf:install": "node --import tsx scripts/pack-gcse-shelf.mts install",
+    "test:owner-http": "node --import tsx scripts/check-owner-access.mts"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "@next/env": "16.4.5",
+    "epubjs": "0.3.93",
+    "fast-xml-parser": "5.12.0",
+    "jszip": "3.10.2",
+    "linkedom": "0.18.15",
+    "lucide-react": "1.70.0",
+    "next": "16.4.5",
+    "postcss": "8.5.23",
+    "postcss-value-parser": "4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sanitize-html": "2.18.1",
+    "tsx": "4.23.15",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "0.9.12"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/sanitize-html": "2.16.2",
+    "playwright-core": "1.63.0",
+    "typescript": "7.0.2"
+  },
+  "license": "SEE LICENSE IN LICENSE"
+}

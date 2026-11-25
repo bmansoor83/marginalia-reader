@@ -1,0 +1,3 @@
+import {correctVisualAppearance} from '@/lib/server/visual-profiles';
+export const runtime='nodejs';
+export async function POST(request:Request,{params}:{params:Promise<{id:string}>}){const headers={'cache-control':'private, no-store'};try{const body=await request.json();if(typeof body.entityId!=='string'||typeof body.text!=='string')throw Error('Invalid correction');return Response.json(correctVisualAppearance((await params).id,body.cutoff,body.entityId,body.text),{headers});}catch(error){return Response.json({error:error instanceof Error?error.message:'Unable to save correction'},{status:400,headers});}}
