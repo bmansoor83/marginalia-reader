@@ -2,7 +2,7 @@
 export type ZoomLevel = 'text' | 'paragraph' | 'scene' | 'chapter' | 'book';
 export type SummaryLevel = Exclude<ZoomLevel, 'text'>;
 export interface Paragraph { id: string; position: number; chapterId: string; sceneId: string; href: string; text: string; html: string }
-export interface Chapter { id: string; title: string; href: string; start: number; end: number }
+export interface Chapter { sourceNumber?: number; id: string; title: string; href: string; start: number; end: number }
 export interface Scene { id: string; chapterId: string; start: number; end: number }
 export interface BookPage { id: string; label: string; start: number; end: number }
 export interface ReaderPreferences { font: 'serif' | 'sans'; size: number; theme: 'system' | 'paper' | 'sepia' | 'night'; margins: boolean; context: boolean; layered: boolean; animate: boolean }

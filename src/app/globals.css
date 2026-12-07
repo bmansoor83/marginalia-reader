@@ -290,3 +290,9 @@
  .reading-spread .reading-help-panel{grid-column:1;grid-row:1;justify-self:end;width:100%;max-width:360px;border-left:0;border-right:1px solid var(--reader-line)}
  .reading-spread .people-slot>.context-panel,.reading-spread>.knowledge-review-panel{grid-column:3;grid-row:1;width:100%;max-width:360px}
 }
+.paragraph-progress{margin:4px 10px;padding-block:14px;border-top:1px solid var(--reader-muted);font-size:14px;line-height:1.55;color:var(--reader-muted)}
+.phone-graph-toggle{display:none}
+@media (max-width:700px){
+ .phone-graph-toggle{display:inline-flex;align-items:center;min-height:44px;padding-inline:12px;font:inherit;color:var(--reader-accent);background:var(--reader-panel);border:1px solid var(--reader-line);border-radius:7px}
+ .connection-map:not(.map-expanded){display:none}
+}

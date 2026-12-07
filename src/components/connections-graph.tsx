@@ -40,6 +40,15 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
  const restored=useRef(initialViewState?.point===point&&initialViewState.cap===cap?initialViewState:undefined).current;
  const [focus,setFocus]=useState(restored?.focus??'');
  const [page,setPage]=useState(restored?.page??0);
+ const [mapExpanded,setMapExpanded]=useState(false);
+ const historyElement=useRef<HTMLElement>(null);
+ const listTrigger=useRef<HTMLButtonElement|null>(null);
+ useLayoutEffect(()=>{
+  if(selection && listTrigger.current?.dataset.graphListEdge===selection){
+   historyElement.current?.focus({preventScroll:true});
+   historyElement.current?.scrollIntoView({block:'nearest'});
+  }
+ },[selection]);
  const [run,setRun]=useState<Replay|null>(restored?.run?{...restored.run,playing:false}:null);
  const marker=useId().replace(/:/g,'');
  const target=Math.max(0,Math.min(cap,point));
@@ -118,12 +127,18 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
  const visibleEdges=neighbors.slice(currentPage*pageSize,(currentPage+1)*pageSize);
  const numbered=chapters.some(c=>/^chapter\s+\d+\b/i.test(c.title));
  const numberOf=(c:BookDetail['chapters'][number],i:number)=>Number(/^chapter\s+(\d+)\b/i.exec(c.title)?.[1]??(numbered?0:i+1));
- const stops=chapters.map((chapter,index)=>({end:chapter.end,number:numberOf(chapter,index)})).filter(c=>c.number>0).filter(chapter=>chapter.end>0&&chapter.end<=paragraphCount);
+ function timelineTitle(chapter:BookDetail['chapters'][number],index:number){
+  const number=numberOf(chapter,index);
+  if(chapter.title && chapter.end<=bounded)return chapter.title;
+  const structural=chapter.title?.match(/^(?:chapter|stave|part|book|act|scene|section|canto)\s+(?:\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\b\.?/i);
+  return structural?.[0] || 'Chapter '+number;
+ }
+ const stops=chapters.map((chapter,index)=>({end:chapter.end,number:numberOf(chapter,index),title:timelineTitle(chapter,index)})).filter(c=>c.number>0).filter(chapter=>chapter.end>0&&chapter.end<=paragraphCount);
  const named=(id:string)=>nodes.find(node=>node.id===id)?.name||'';
  const changes=replay?edges.flatMap(edge=>edge.history.filter(e=>e.availableThrough===bounded).map(change=>({edge:edge.id,change}))):[];
  const renames=replay?cards?.filter(c=>ids.has(c.id)&&c.facts.some(f=>f.role==='alias'&&f.availableThrough===bounded&&f.evidence.length&&f.evidence.every(e=>e.position<=bounded))):[];
  const ci=chapters.findIndex(ch=>ch.start<=bounded&&bounded<=ch.end);
- const currentChapter=ci<0?0:numberOf(chapters[ci],ci);
+ const currentChapter=ci<0?'':timelineTitle(chapters[ci],ci);
  const playLabel=replay&&!lastFrame?(replay.playing?'Pause replay':'Resume replay'):'Replay';
  useEffect(()=>{
   if(!replay&&graph&&selection&&!edges.some(edge=>edge.id===selection))onSelect('');
@@ -155,7 +170,7 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
  return <section className="connections-graph" aria-label="Story connections" data-graph-point={bounded} data-replay-state={!replay?'idle':lastFrame?'finished':replay.playing?'playing':'paused'}>
   <header className="connections-heading"><h1>Story connections</h1>{coverage&&<small>Prepared through paragraph {coverage.end}</small>}</header>
   <div className="connection-timeline">
-   <div className="replay-toolbar"><label htmlFor={`${marker}-timeline`}>{currentChapter?`Ch. ${currentChapter} · `:''}Paragraph <output>{bounded}</output></label>
+   <div className="replay-toolbar"><label htmlFor={`${marker}-timeline`}>{currentChapter?`${currentChapter} · `:''}Paragraph <output>{bounded}</output></label>
     <button type="button" className="replay-button" disabled={!canPlay} aria-describedby={`${marker}-replay-hint`} onClick={playPause}>{replay?.playing?<Pause size={15}/>:<Play size={15}/>} {playLabel}</button>
    </div>
    <p className="replay-hint"><span id={`${marker}-replay-hint`}>{replayHint??<span className="replay-bounds">
@@ -179,7 +194,7 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
       style={{width:`calc(${percent(cap)}% + 16px)`}} aria-label="Replay end" aria-valuetext={`Paragraph ${target}, marked read through ${cap}`} onChange={event=>seek(Number(event.target.value))}/>
      {replay&&!lastFrame&&<span aria-hidden="true" className="replay-playhead" style={{left:`${percent(bounded)}%`}}/>}
     </div>
-     <div className={stops.length>10?'connection-markers many-chapters':'connection-markers'} role="group" aria-label="Chapter ends">{stops.map(chapter=><button key={chapter.number} style={{left:`${percent(chapter.end)}%`}} disabled={chapter.end>cap} onClick={()=>seek(chapter.end)} aria-label={`Chapter ${chapter.number} end, paragraph ${chapter.end}${chapter.end>cap?', unread':''}`} title={`End of chapter ${chapter.number} · paragraph ${chapter.end}${chapter.end>cap?' · unread':''}`}>Ch. {chapter.number}</button>)}</div>
+     <div className={stops.length>10?'connection-markers many-chapters':'connection-markers'} role="group" aria-label="Chapter ends">{stops.map(chapter=><button key={chapter.number} style={{left:`${percent(chapter.end)}%`}} disabled={chapter.end>cap} onClick={()=>seek(chapter.end)} aria-label={`${chapter.title || 'Chapter '+chapter.number} end, paragraph ${chapter.end}${chapter.end>cap?', unread':''}`} title={`End of ${chapter.title || 'chapter '+chapter.number} · paragraph ${chapter.end}${chapter.end>cap?' · unread':''}`}>{/^stave\b/i.test(chapter.title) ? 'St.' : /^chapter\b/i.test(chapter.title) ? 'Ch.' : '§'} {chapter.number}</button>)}</div>
     </div>
     <button className="icon-button" aria-label="Next paragraph" disabled={bounded>=cap} onClick={()=>seek(bounded+1)}><ArrowRight size={16}/></button></div>
    {replay&&<div className="replay-caption" aria-live={replay.playing?'off':'polite'}><small>{lastFrame?`Replay complete · paragraph ${target}`:`${replay.playing?'Replaying':'Paused'} to paragraph ${target}`}</small>
@@ -192,17 +207,21 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
    <ul className="connection-text-list" aria-label="Visible connections">
     {visibleEdges.map(edge=>{
      const latest=edge.history[edge.history.length-1];
-     return <li key={edge.id}><button data-graph-list-edge={edge.id} aria-pressed={selection===edge.id} onClick={()=>inspect(edge.id)}>
-      <span>{named(latest.fromId)} → {named(latest.toId)}</span><small>{latest.label}</small>
+     return <li key={edge.id}><button data-graph-list-edge={edge.id} aria-pressed={selection===edge.id} onClick={event=>{
+       listTrigger.current=event.currentTarget.closest('.phone-reader')?event.currentTarget:null;
+       inspect(edge.id);
+      }}>
+      <span>{latest.text || latest.evidence[0]?.quote || latest.label}</span><small>{named(latest.fromId)} · {named(latest.toId)} · View sources</small>
      </button></li>;
     })}
    </ul>
+   <button className="phone-graph-toggle" aria-expanded={mapExpanded} aria-controls="relationship-map" onClick={()=>setMapExpanded(open=>!open)}>{mapExpanded?'Hide map':'Show full map'}</button>
    <div className={`connection-workspace ${selected?'has-detail':''}`}>
-    <div className="connection-map"><svg viewBox="0 0 840 540" role="group" aria-label={`Connections around ${center?.name}`}><defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>
+    <div id="relationship-map" className={`connection-map ${mapExpanded?'map-expanded':''}`}><svg viewBox="0 0 840 540" role="group" aria-label={`Connections around ${center?.name}`}><defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>
      {visibleEdges.map(edgeLine)}
      {[...locations].map(([id,{x,y}])=>{const node=nodes.find(item=>item.id===id)!;const lines=labelLines(node.name);const Icon=node.kind==='group'?Users:node.kind==='person'?UserRound:node.kind==='animal'?PawPrint:node.kind==='object'?Package:MapPin;return <g key={id} transform={`translate(${x},${y})`} data-graph-node={id} data-kind={node.kind} className={`connection-node ${id===center?.id?'is-center':''}`} role="button" tabIndex={0} aria-label={`Center connections on ${node.name}${node.kind==='group'?', group':''}`} onClick={()=>refocus(id)} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();refocus(id)}}}><rect x={-86} y={-36} width={172} height={72} rx={14}/><Icon x={-7} y={-27} size={14}/><text textAnchor="middle">{lines.map((line,index)=><tspan key={index} x="0" y={lines.length===1?12:index*14+1}>{line}</tspan>)}</text></g>})}
     </svg><p className="connection-map-hint">Choose a name to center the map. Choose a link for its history.</p></div>
-    {selected?<aside className="connection-detail" data-graph-detail={selected.id} aria-label="Relationship history"><header><h2>{named(selected.a)} <span>&amp;</span> {named(selected.b)}</h2><button className="icon-button" aria-label="Close relationship history" onClick={()=>inspect('')}>×</button></header><ol>{[...selected.history].reverse().map((change,index)=><li key={`${change.availableThrough}:${index}`} data-graph-history-position={change.availableThrough} data-story-time={change.context?.time} data-story-mode={change.context?.mode} data-graph-current={index===0}><div className="connection-change-meta"><strong>{index===0?'Latest':'Earlier'}</strong><span>Paragraph {change.availableThrough}</span></div><h3>{named(change.fromId)} <span>→</span> {named(change.toId)}</h3><strong>{change.label}</strong>{narrativeContextLabel(change.context)&&<span className="connection-context" title="Story context; this entry becomes known at the paragraph shown above.">{narrativeContextLabel(change.context)}</span>}<p>{change.text}</p>{change.evidence.map((evidence,evidenceIndex)=><button className="evidence-quote" data-aid-trigger={`graph:${selected.id}:${change.availableThrough}:${index}:${evidenceIndex}`} key={`${evidence.position}:${evidenceIndex}`} data-graph-evidence={evidence.position} aria-label={`Read paragraph ${evidence.position}: ${evidence.quote}`} onClick={()=>onEvidence(evidence.position,replay?bounded:undefined)}><span>“{evidence.quote}”<small>Paragraph {evidence.position}<ArrowUpRight size={11}/></small></span></button>)}</li>)}</ol></aside>:null}
+    {selected?<aside ref={historyElement} tabIndex={-1} className="connection-detail" data-graph-detail={selected.id} aria-label="Relationship history"><header><h2>{named(selected.a)} <span>&amp;</span> {named(selected.b)}</h2><button className="icon-button" aria-label="Close relationship history" onClick={()=>{inspect('');listTrigger.current?.focus();listTrigger.current=null;}}>×</button></header><ol>{[...selected.history].reverse().map((change,index)=><li key={`${change.availableThrough}:${index}`} data-graph-history-position={change.availableThrough} data-story-time={change.context?.time} data-story-mode={change.context?.mode} data-graph-current={index===0}><div className="connection-change-meta"><strong>{index===0?'Latest':'Earlier'}</strong><span>Paragraph {change.availableThrough}</span></div><h3>{named(change.fromId)} <span>→</span> {named(change.toId)}</h3><strong>{change.label}</strong>{narrativeContextLabel(change.context)&&<span className="connection-context" title="Story context; this entry becomes known at the paragraph shown above.">{narrativeContextLabel(change.context)}</span>}<p>{change.text}</p>{change.evidence.map((evidence,evidenceIndex)=><button className="evidence-quote" data-aid-trigger={`graph:${selected.id}:${change.availableThrough}:${index}:${evidenceIndex}`} key={`${evidence.position}:${evidenceIndex}`} data-graph-evidence={evidence.position} aria-label={`Read paragraph ${evidence.position}: ${evidence.quote}`} onClick={()=>onEvidence(evidence.position,replay?bounded:undefined)}><span>“{evidence.quote}”<small>Paragraph {evidence.position}<ArrowUpRight size={11}/></small></span></button>)}</li>)}</ol></aside>:null}
    </div>
   </>}
  </section>;
