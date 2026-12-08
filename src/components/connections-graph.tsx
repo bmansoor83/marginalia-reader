@@ -41,6 +41,7 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
  const [focus,setFocus]=useState(restored?.focus??'');
  const [page,setPage]=useState(restored?.page??0);
  const [mapExpanded,setMapExpanded]=useState(false);
+ const mapToggle=useRef<HTMLButtonElement>(null);
  const historyElement=useRef<HTMLElement>(null);
  const listTrigger=useRef<HTMLButtonElement|null>(null);
  useLayoutEffect(()=>{
@@ -208,14 +209,14 @@ export function ConnectionsGraph({initialViewState,onViewStateChange,onEntityDet
     {visibleEdges.map(edge=>{
      const latest=edge.history[edge.history.length-1];
      return <li key={edge.id}><button data-graph-list-edge={edge.id} aria-pressed={selection===edge.id} onClick={event=>{
-       listTrigger.current=event.currentTarget.closest('.phone-reader')?event.currentTarget:null;
+       listTrigger.current=mapToggle.current?.getClientRects().length ? event.currentTarget : null;
        inspect(edge.id);
       }}>
       <span>{latest.text || latest.evidence[0]?.quote || latest.label}</span><small>{named(latest.fromId)} · {named(latest.toId)} · View sources</small>
      </button></li>;
     })}
    </ul>
-   <button className="phone-graph-toggle" aria-expanded={mapExpanded} aria-controls="relationship-map" onClick={()=>setMapExpanded(open=>!open)}>{mapExpanded?'Hide map':'Show full map'}</button>
+   <button ref={mapToggle} className="phone-graph-toggle" aria-expanded={mapExpanded} aria-controls="relationship-map" onClick={()=>setMapExpanded(open=>!open)}>{mapExpanded?'Hide map':'Show full map'}</button>
    <div className={`connection-workspace ${selected?'has-detail':''}`}>
     <div id="relationship-map" className={`connection-map ${mapExpanded?'map-expanded':''}`}><svg viewBox="0 0 840 540" role="group" aria-label={`Connections around ${center?.name}`}><defs><marker id={marker} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/></marker></defs>
      {visibleEdges.map(edgeLine)}

@@ -45,7 +45,8 @@
 /* Paragraph zoom: one bounded, scrollable summary surface per visible source paragraph. */
 .paragraph-canvas{width:min(100%,660px);height:100%;min-height:0;margin-inline:auto;padding:16px 12px 44px;display:flex;flex-direction:column;align-items:stretch;gap:12px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .paragraph-entry{position:relative;isolation:isolate;overflow:hidden;flex-shrink:0;width:min(100%,620px);margin-inline:auto;padding:9px 10px 11px}
-.paragraph-source{position:absolute;z-index:0;inset:0;margin:0;padding:34px 18px 12px;overflow:hidden;pointer-events:none;user-select:none;opacity:.38;color:var(--reader-ink);font:clamp(12px,calc(var(--reader-size) * .76),16px)/1.8 var(--serif)}
+.paragraph-synopsis{position:relative;isolation:isolate}
+.paragraph-source{position:absolute;z-index:0;inset:0;margin:0;padding:0 3px;overflow:hidden;pointer-events:none;user-select:none;opacity:.38;color:var(--reader-ink);font:clamp(12px,calc(var(--reader-size) * .76),16px)/1.8 var(--serif)}
 .paragraph-entry-header{position:relative;z-index:1;min-height:24px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 3px 5px;color:var(--reader-muted);font-size:10px;letter-spacing:.025em}
 .paragraph-return,.paragraph-locked{width:25px;height:25px;display:grid;place-items:center;color:var(--reader-muted);border:0;border-radius:6px;background:transparent}
 .paragraph-return:hover{background:var(--reader-selected);color:var(--reader-accent)}
